@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ハインゼの楽しいアプリ</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=Space+Mono&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --ink:    #F3ECFF;
+    --dim:    #a9a3c9;
+    --line:   rgba(170,160,255,.16);
+
+    --cyan: #00E5FF;
+    --pink: #FF2D95;
+    --gold: #FFE38A;
+
+    --jp:   "DotGothic16", system-ui, sans-serif;
+    --en:   "Press Start 2P", monospace;
+    --term: "Space Mono", ui-monospace, monospace;
+
+    --maxw: 1180px;
+
+    /* background theme knobs (overridden per data-bg below) */
+    --gridA: rgba(0,229,255,.28);
+    --gridB: rgba(0,229,255,.18);
+    --sky-stroke: #2a6cff;
+    --sky-win: #00e5ff;
+    --star: 1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  html{ background:#03040c; }
+
+  body{
+    font-family: var(--term);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    background-color: #03040c;
+    transition: background-color .4s;
+  }
+
+  /* ---------- BACKGROUND THEMES ---------- */
+  /* 宇宙 SPACE — deep navy night, cyan horizon glow */
+  body[data-bg="space"]{
+    background:
+      radial-gradient(1100px 520px at 50% 105%, rgba(20,90,150,.55), transparent 65%),
+      radial-gradient(700px 400px at 85% 0%, rgba(80,60,200,.18), transparent 70%),
+      linear-gradient(#020309 0%, #050b1d 45%, #0a1832 100%) fixed;
+  }
+  /* じゅうたん CARPET — blacklight arcade carpet */
+  body[data-bg="carpet"]{
+    --star: 0;
+    background:
+      radial-gradient(ellipse at 50% 40%, transparent 30%, rgba(0,0,0,.7) 100%) fixed,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' opacity='.55'%3E%3Cpath d='M18 40c12-14 24 14 36 0s24 14 36 0' stroke='%2300E5FF'/%3E%3Cpath d='M130 30l18 30h-36z' stroke='%23FFD400'/%3E%3Ccircle cx='180' cy='110' r='14' stroke='%23FF2D95'/%3E%3Cellipse cx='180' cy='110' rx='26' ry='7' stroke='%23FF2D95' transform='rotate(-20 180 110)'/%3E%3Cpath d='M40 150l6 12 13 2-10 9 3 13-12-7-12 7 3-13-10-9 13-2z' stroke='%2337FF8B'/%3E%3Cpath d='M110 120c10 10 0 20 10 30s0 20 10 30' stroke='%23B14EFF'/%3E%3Cpath d='M150 190l14-14M157 197l14-14' stroke='%2300E5FF'/%3E%3Ccircle cx='80' cy='95' r='4' fill='%23FFD400' stroke='none'/%3E%3Ccircle cx='200' cy='30' r='3' fill='%2337FF8B' stroke='none'/%3E%3Ccircle cx='20' cy='205' r='3' fill='%23FF2D95' stroke='none'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 220px 220px,
+      #0b0716;
+  }
+  body[data-bg="carpet"] .floor, body[data-bg="carpet"] .skyline{ display:none; }
+  /* 緑 CRT — green phosphor terminal */
+  body[data-bg="crt"]{
+    --gridA: rgba(60,255,140,.26);
+    --gridB: rgba(60,255,140,.16);
+    --sky-stroke: #1f9e5a;
+    --sky-win: #6dffae;
+    background:
+      radial-gradient(1000px 500px at 50% 105%, rgba(30,140,80,.45), transparent 65%),
+      linear-gradient(#010503 0%, #03130b 50%, #062416 100%) fixed;
+  }
+
+  /* ---------- background scene ---------- */
+  .scene{ position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events:none; }
+
+  .floor{
+    position: absolute; left: -20%; right: -20%; bottom: 0; height: 44vh;
+    background-image:
+      linear-gradient(to right, var(--gridA) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--gridB) 1px, transparent 1px);
+    background-size: 46px 46px;
+    transform: perspective(320px) rotateX(66deg);
+    transform-origin: bottom center;
+    -webkit-mask: linear-gradient(to top, #000 6%, transparent 88%);
+            mask: linear-gradient(to top, #000 6%, transparent 88%);
+    opacity: .6;
+  }
+  .skyline{ position:absolute; left:0; right:0; bottom: 38vh; width:100%; height: 90px; opacity:.85; }
+  .skyline .bldg{ fill:#04060f; stroke: var(--sky-stroke); }
+  .skyline .win { fill: var(--sky-win); }
+  body[data-bg="crt"] .skyline .bldg{ fill:#020a06; }
+
+  #space{ position:absolute; inset:0; width:100%; height:100%; opacity:.7; }
+
+  /* CRT scanlines over everything */
+  .scan{ position: fixed; inset: 0; pointer-events:none; z-index: 60;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.10) 2px 3px); }
+
+  .wrap{ position: relative; z-index: 2; max-width: var(--maxw); margin: 0 auto; padding: 40px 22px 60px; }
+
+  /* ---------- header ---------- */
+  .eyebrow{ font-family: var(--en); font-size: 9px; letter-spacing:.12em; color: var(--cyan); margin: 0 0 18px; }
+  .eyebrow .en{ color: var(--dim); }
+
+  /* the site title is itself a lit marquee sign */
+  .sign{
+    position: relative; display:inline-block; padding: 16px 26px 14px; border-radius: 14px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 45%),
+      linear-gradient(100deg, #00E5FF, #8f6bff 50%, #FF2D95);
+    box-shadow: 0 0 0 3px #0b0820, 0 0 0 5px rgba(255,255,255,.25), 0 0 40px rgba(120,120,255,.55), 0 0 90px rgba(0,229,255,.25);
+    cursor: pointer; user-select:none;
+    animation: poweron 1.1s steps(1) 1;
+  }
+  /* chaser bulbs */
+  .sign::before{
+    content:""; position:absolute; inset:-12px; border-radius: 20px; pointer-events:none;
+    border: 3px dotted var(--gold);
+    filter: drop-shadow(0 0 4px var(--gold));
+    animation: chase 1.2s steps(2) infinite;
+  }
+  @keyframes chase{ 50%{ border-color: #ff9ad0; filter: drop-shadow(0 0 4px #ff9ad0);} }
+  .wordmark{
+    font-family: var(--jp); font-weight: 400; margin: 0;
+    font-size: clamp(22px, 5.4vw, 50px); white-space: nowrap; line-height: 1.1; letter-spacing:.03em;
+    color:#120826; text-shadow: 0 2px 0 rgba(255,255,255,.45);
+  }
+  .subline{ font-family: var(--jp); font-size: 15px; color: var(--ink); margin: 26px 0 0; }
+  .subline .en{ font-family: var(--en); font-size: 8px; color: var(--dim); margin-left: 8px; letter-spacing:.06em; }
+
+  .controls{ display:flex; align-items:center; gap: 12px; margin: 18px 0 4px; flex-wrap: wrap; }
+  .start{
+    font-family: var(--jp); font-size: 20px; color:#0a0620;
+    background: linear-gradient(#ffe38a, #ffb347);
+    border: 0; border-radius: 10px; padding: 12px 22px 10px; cursor: pointer;
+    box-shadow: 0 0 0 2px #fff6, 0 0 22px rgba(255,200,90,.5), 0 6px 0 #8a4b00;
+    display:inline-flex; align-items:baseline; gap:10px; transition: transform .08s, box-shadow .12s;
+  }
+  .start:active{ transform: translateY(4px); box-shadow: 0 0 0 2px #fff6, 0 0 18px rgba(255,200,90,.4), 0 2px 0 #8a4b00; }
+  .start .en{ font-family: var(--en); font-size: 8px; letter-spacing:.06em; animation: blink 1s steps(1) infinite; }
+  .start:focus-visible{ outline: 3px solid var(--cyan); outline-offset: 3px; }
+
+  .pill{
+    font-family: var(--jp); font-size: 15px; color: var(--ink);
+    background: rgba(5,6,18,.8); border: 2px solid var(--line); border-radius: 10px;
+    padding: 9px 14px; cursor: pointer; white-space: nowrap;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .pill:hover, .pill:focus-visible{ outline:none; border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,229,255,.4); }
+  .pill .dot{ color: var(--pink); }
+  .pill.off .dot{ color:#5a5080; }
+  .pill .en{ font-family: var(--en); font-size: 7px; color: var(--dim); margin-left: 6px; }
+
+  @keyframes blink{ 50%{opacity:0} }
+  @keyframes poweron{ 0%{opacity:.2} 15%{opacity:1} 25%{opacity:.4} 35%{opacity:1} }
+
+  /* ---------- the arcade row ---------- */
+  .shelf{ margin-top: 44px; display:grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 34px 26px; align-items: stretch; }
+
+  .cab{
+    --neon: var(--cyan); --neon2: #3D6BFF;
+    position: relative; display:flex; flex-direction:column;
+    text-decoration:none; color:inherit;
+    padding: 0 12px 0;
+    background:
+      linear-gradient(90deg, rgba(255,255,255,.04), transparent 18%, transparent 82%, rgba(0,0,0,.35)),
+      linear-gradient(#17122c, #0b0818 70%, #07050f);
+    border-left: 4px solid color-mix(in srgb, var(--neon) 75%, #000);
+    border-right: 4px solid color-mix(in srgb, var(--neon) 75%, #000);
+    border-radius: 16px 16px 8px 8px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04);
+    transition: transform .16s ease, box-shadow .16s ease;
+  }
+  .cab:hover, .cab:focus-visible{
+    transform: translateY(-6px); outline:none;
+    box-shadow: 0 0 30px color-mix(in srgb, var(--neon) 45%, transparent), 0 22px 44px rgba(0,0,0,.65);
+  }
+
+  /* lit marquee */
+  .marquee{
+    position: relative; margin: 0 -18px; padding: 14px 14px 12px; text-align:center;
+    border-radius: 12px 12px 6px 6px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 48%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 2px, transparent 2px 6px),
+      linear-gradient(100deg, var(--neon), var(--neon2));
+    box-shadow:
+      0 0 0 3px #0b0820, 0 0 0 4px rgba(255,255,255,.18),
+      0 -6px 30px color-mix(in srgb, var(--neon) 55%, transparent),
+      inset 0 -10px 18px rgba(0,0,0,.22);
+    animation: poweron 1s steps(1) 1;
+  }
+  .cab:hover .marquee{ filter: brightness(1.12) saturate(1.1); }
+  .mq-title{
+    display:block; font-family: var(--en); font-size: 13px; line-height: 1.5; letter-spacing:.04em;
+    color:#120826; text-shadow: 0 2px 0 rgba(255,255,255,.5); text-transform: uppercase;
+  }
+  .mq-jp{ display:block; font-family: var(--jp); font-size: 17px; color: rgba(18,8,38,.78); margin-top: 4px; }
+
+  /* screen */
+  .bezel{
+    margin-top: 16px; padding: 12px; border-radius: 12px;
+    background: linear-gradient(#06040c, #0d0a18);
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.05), inset 0 0 18px rgba(0,0,0,.9);
+  }
+  .screen{
+    position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+    border-radius: 16px / 20px; background: #05070a;
+    box-shadow: 0 0 0 2px #000, 0 0 18px color-mix(in srgb, var(--neon) 25%, transparent);
+  }
+  .screen img{ width:100%; height:100%; object-fit:cover; object-position: top center; display:block;
+               filter: saturate(.95) brightness(.9); transition: filter .2s; }
+  .cab:hover .screen img{ filter: saturate(1.05) brightness(1.02); }
+  .screen::after{ /* scanlines, vignette, glass glare */
+    content:""; position:absolute; inset:0; pointer-events:none; border-radius: inherit;
+    background:
+      linear-gradient(155deg, rgba(255,255,255,.14), rgba(255,255,255,0) 32%),
+      radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%),
+      repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.18) 2px 3px);
+  }
+  .ph{ display:none; position:absolute; inset:0; flex-direction:column; align-items:center; justify-content:center; gap:12px; color:var(--neon);
+       background: radial-gradient(ellipse at center, color-mix(in srgb, var(--neon) 12%, #05070a), #05070a 70%); }
+  .ph .big{ font-family:var(--jp); font-size:52px; line-height:1; text-shadow:0 0 14px currentColor; }
+  .ph .sig{ font-family:var(--en); font-size:8px; color:var(--dim); letter-spacing:.1em; animation: blink 1.3s steps(1) infinite; }
+  .screen.is-empty img{ display:none; }
+  .screen.is-empty .ph{ display:flex; }
+
+  /* control panel (juts out like the real thing) */
+  .panel{
+    position: relative; margin: 14px -20px 0; height: 78px; color: var(--neon);
+    clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
+    background:
+      linear-gradient(var(--neon) 0 2px, transparent 2px),
+      linear-gradient(#2a2347, #191330 60%, #120d24);
+  }
+  .panel::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:8px; background: rgba(0,0,0,.45); }
+  .panel svg{ position:absolute; inset: 6px 6% 10px; width: 88%; height: calc(100% - 16px); overflow: visible; }
+  .panel svg *{ vector-effect: non-scaling-stroke; }
+  .panel .faint{ opacity:.45; }
+  .panel text{ font-family: var(--en); font-size: 6px; fill: currentColor; stroke: none; opacity: .8; }
+  .panel .stick, .panel .btn, .panel .dpad, .panel .spin, .panel .roll{ transform-box: view-box; transition: transform .14s ease; }
+  .cab:hover .panel .stick{ transform: rotate(-16deg); }
+  .cab:hover .panel .btn.b1{ transform: translateY(2.5px); }
+  .cab:hover .panel .dpad{ transform: translateX(-1.5px); }
+  .cab:hover .panel .spin{ animation: spin 1.2s linear infinite; }
+  .cab:hover .panel .roll{ animation: spin 2s linear infinite; }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  /* below the panel: description + coin door */
+  .info{ padding: 16px 6px 0; flex: 1 1 auto; }
+  .desc{ font-size:12.5px; line-height:1.55; color:var(--dim); margin: 0; }
+
+  .door{
+    margin: 16px 4px 12px; padding: 10px 12px; border-radius: 8px;
+    display:flex; align-items:center; justify-content:space-between; gap: 10px;
+    background: linear-gradient(#0a0815, #06050c); border: 1px solid var(--line);
+  }
+  .slots{ display:flex; gap:8px; align-items:center; }
+  .slot{ width: 22px; height: 30px; border-radius: 4px; border: 1.5px solid color-mix(in srgb, var(--neon) 55%, #333);
+         display:flex; align-items:center; justify-content:center; }
+  .slot::before{ content:""; width: 3px; height: 14px; border-radius: 2px; background: var(--neon); box-shadow: 0 0 6px var(--neon); }
+  .slot.dim::before{ opacity:.25; box-shadow:none; }
+  .path{ font-family: var(--en); font-size: 7px; color: var(--dim); letter-spacing: .03em; overflow:hidden; text-overflow: ellipsis; white-space: nowrap; min-width:0; }
+  .play{ font-family: var(--jp); font-size: 15px; color: var(--neon); white-space: nowrap; }
+  .play .arw{ display:inline-block; transition: transform .16s; }
+  .cab:hover .play .arw{ transform: translate(2px,-2px); }
+  .cab.soon .play{ color: var(--dim); }
+
+  .pagefoot{ margin-top:50px; font-family:var(--jp); font-size:14px; color:var(--dim); display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .pagefoot .en{ font-family:var(--en); font-size:8px; letter-spacing:.06em; }
+  .pagefoot .coin{ color: var(--gold); animation: blink 1.6s steps(1) infinite; }
+  .pagefoot img{ height: 34px; width:auto; display:block; }
+
+  @media (max-width: 520px){
+    .sign{ padding: 12px 16px 10px; }
+    .marquee{ margin: 0 -14px; }
+    .panel{ margin: 14px -16px 0; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; }
+    .cab, .panel *{ transition:none !important; }
+    .cab:hover, .cab:focus-visible{ transform:none; }
+  }
+</style>
+</head>
+
+<body data-bg="space">
+  <div class="scene" aria-hidden="true">
+    <svg class="skyline" viewBox="0 0 1200 90" preserveAspectRatio="none">
+      <g class="bldg" stroke-width="1">
+        <rect x="30"  y="40" width="46" height="50"/><rect x="90"  y="20" width="30" height="70"/>
+        <rect x="140" y="55" width="60" height="35"/><rect x="215" y="30" width="26" height="60"/>
+        <rect x="260" y="48" width="52" height="42"/><rect x="330" y="10" width="22" height="80"/>
+        <rect x="370" y="46" width="44" height="44"/><rect x="435" y="34" width="34" height="56"/>
+        <rect x="490" y="58" width="66" height="32"/><rect x="575" y="22" width="28" height="68"/>
+        <rect x="620" y="50" width="48" height="40"/><rect x="690" y="14" width="24" height="76"/>
+        <rect x="730" y="44" width="56" height="46"/><rect x="805" y="32" width="30" height="58"/>
+        <rect x="855" y="56" width="60" height="34"/><rect x="935" y="18" width="26" height="72"/>
+        <rect x="980" y="48" width="50" height="42"/><rect x="1050" y="30" width="30" height="60"/>
+        <rect x="1100" y="52" width="70" height="38"/>
+      </g>
+      <g class="win"><rect x="98" y="30" width="4" height="4"/><rect x="106" y="30" width="4" height="4"/><rect x="338" y="22" width="4" height="4"/><rect x="697" y="26" width="4" height="4"/><rect x="943" y="30" width="4" height="4"/><rect x="580" y="34" width="4" height="4"/><rect x="812" y="44" width="4" height="4"/></g>
+    </svg>
+    <div class="floor"></div>
+    <canvas id="space"></canvas>
+  </div>
+  <div class="scan" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <p class="eyebrow">ゲームセンター <span class="en">GAME CENTER</span></p>
+    <div class="sign" id="sign" title="click me"><h1 class="wordmark">ハインゼの楽しいアプリ</h1></div>
+    <p class="subline">ゲームをえらんでください <span class="en">SELECT A GAME</span></p>
+
+    <div class="controls">
+      <button class="start" id="start" type="button">スタート <span class="en">PUSH START</span></button>
+      <button class="pill" id="sound" type="button" aria-pressed="true"><span class="dot">&#9679;</span> 音: <span id="soundstate">オン</span></button>
+      <button class="pill" id="bg" type="button">背景: <span id="bgname">宇宙</span><span class="en" id="bgen">SPACE</span></button>
+    </div>
+
+    <main class="shelf" id="shelf"></main>
+
+    <footer class="pagefoot">
+      <img src="images/logo.png" alt="ハインゼの楽しさ · Fun by Heinze" onerror="this.remove()">
+      <span><span class="coin">コインを入れてください</span> <span class="en">INSERT COIN</span> ・ 100円 ・ &copy; <span id="year"></span></span>
+    </footer>
+  </div>
+
+<script>
+/* =========================================================================
+   ADD A GAME: copy a block. Required: slug / title / desc / href.
+   Optional: jp (Japanese name, shown on the marquee) · img
+   Screen image defaults to images/appScreenShots/<slug>.jpg (4:3 looks best).
+   No image? The screen shows "NO SIGNAL" with the first character of jp.
+   ========================================================================= */
+const apps = [
+  { slug:"vocab-flip",      title:"Vocab Flip",      jp:"単語めくり",
+    href:"https://berlintintin.github.io/genki-tango/vocab-flip",
+    desc:"All the Genki L1–19 vocab, four ways: a read-aloud slideshow, hands-free listen & answer, silly story time, and a typed quiz." },
+  { slug:"doodle-tango",    title:"Doodle Tango",    jp:"らくがき単語",
+    href:"https://berlintintin.github.io/genki-tango/",
+    desc:"Drag hand-drawn doodles up to their Japanese words, lesson by lesson through Genki." },
+  { slug:"kaku",            title:"Kaku",            jp:"書く",
+    href:"https://berlintintin.github.io/kaku/",
+    desc:"Type any Japanese sentence and watch it write itself stroke by stroke, then read itself aloud." },
+  { slug:"yomikata",        title:"Yomikata",        jp:"読み方",
+    href:"https://berlintintin.github.io/yomikata/",
+    desc:"Learn kanji readings by ear: each Genki word is read aloud, with an example and a short or long “why”." },
+  { slug:"te-form-blaster", title:"Te-Form Blaster", jp:"て形ブラスター",
+    href:"https://berlintintin.github.io/te-form-blaster/",
+    desc:"Blast each incoming verb into its correct て-form before it reaches the bottom — rapid-fire conjugation drills." },
+  { slug:"coming-soon",     title:"Coming Soon",     jp:"準備中", href:"#",
+    desc:"An empty cabinet, humming. Copy an app block above, drop in a screenshot, and it powers on." }
+];
+
+/* marquee colour pairs: [main, gradient partner] */
+const neons = [["#00E5FF","#3D6BFF"],["#FF2D95","#FF8A3D"],["#FFD400","#FF7A00"],
+               ["#37FF8B","#00B3FF"],["#B14EFF","#FF2D95"],["#FF7A00","#FFD400"]];
+const shuffle = a => [...a].sort(()=>Math.random()-0.5);
+function deck(src,n){ let d=[]; while(d.length<n){ d=d.concat(shuffle(src)); } return d.slice(0,n); }
+
+/* ---------- line-art control panels (4 kinds, dealt at random) ---------- */
+const S = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+function btn(x,y,r=9,cls="",label=""){
+  return `<g class="btn ${cls}">
+    <ellipse class="faint" cx="${x}" cy="${y+4}" rx="${r+2}" ry="${(r+2)*0.42}"/>
+    <path d="M${x-r} ${y} v3 a${r} ${r*0.42} 0 0 0 ${r*2} 0 v-3"/>
+    <ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*0.42}"/>
+  </g>${label?`<text x="${x}" y="${y+r*0.42+14}" text-anchor="middle">${label}</text>`:""}`;
+}
+function startBtns(){
+  return `<rect x="206" y="6" width="18" height="7" rx="3.5"/><rect x="232" y="6" width="18" height="7" rx="3.5"/>
+          <text x="215" y="22" text-anchor="middle">1P</text><text x="241" y="22" text-anchor="middle">2P</text>`;
+}
+const panels = [
+  // 1 — joystick + six buttons
+  ()=>`<svg viewBox="0 0 260 64" ${S}>
+    <ellipse class="faint" cx="44" cy="50" rx="22" ry="7"/><ellipse cx="44" cy="50" rx="10" ry="3.5"/>
+    <g class="stick" style="transform-origin:44px 50px"><path d="M44 50 V22"/><circle cx="44" cy="16" r="10"/><path class="faint" d="M38 12 a7 7 0 0 1 6 -4"/></g>
+    ${btn(104,30,9,"b1")}${btn(130,26,9)}${btn(156,26,9)}${btn(104,50,9)}${btn(130,46,9)}${btn(156,46,9)}
+    ${startBtns()}</svg>`,
+  // 2 — d-pad + B / A
+  ()=>`<svg viewBox="0 0 260 64" ${S}>
+    <g class="dpad"><path d="M38 14 h12 v12 h12 v12 h-12 v12 h-12 v-12 h-12 v-12 h12 z"/><circle class="faint" cx="44" cy="32" r="3.5"/>
+    <path class="faint" d="M44 18 l-3 4 h6 z M44 46 l-3 -4 h6 z M30 32 l4 -3 v6 z M58 32 l-4 -3 v6 z"/></g>
+    <rect class="faint" x="88" y="40" width="20" height="6" rx="3" transform="rotate(-20 98 43)"/>
+    <rect class="faint" x="114" y="40" width="20" height="6" rx="3" transform="rotate(-20 124 43)"/>
+    ${btn(160,36,11,"b1","B")}${btn(190,26,11,"","A")}
+    ${startBtns()}</svg>`,
+  // 3 — trackball + two buttons
+  ()=>`<svg viewBox="0 0 260 64" ${S}>
+    <ellipse class="faint" cx="52" cy="36" rx="30" ry="22"/>
+    <circle cx="52" cy="34" r="18"/>
+    <g class="roll" style="transform-origin:52px 34px"><path d="M40 26 a14 14 0 0 1 12 -6"/><circle class="faint" cx="60" cy="42" r="2"/><circle class="faint" cx="46" cy="44" r="1.5"/></g>
+    ${btn(130,34,12,"b1")}${btn(166,34,12)}
+    ${startBtns()}</svg>`,
+  // 4 — spinner dial + three buttons + mini stick
+  ()=>{ let ticks=""; for(let k=0;k<12;k++){ const a=k*Math.PI/6, x1=44+Math.cos(a)*13, y1=34+Math.sin(a)*13, x2=44+Math.cos(a)*17, y2=34+Math.sin(a)*17; ticks+=`M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)} `; }
+    return `<svg viewBox="0 0 260 64" ${S}>
+    <circle class="faint" cx="44" cy="34" r="24"/>
+    <g class="spin" style="transform-origin:44px 34px"><circle cx="44" cy="34" r="17"/><path d="${ticks}"/><circle cx="44" cy="34" r="6"/><circle cx="44" cy="23" r="2" fill="currentColor"/></g>
+    ${btn(102,36,9,"b1")}${btn(128,36,9)}${btn(154,36,9)}
+    <ellipse class="faint" cx="190" cy="50" rx="10" ry="3.5"/>
+    <g class="stick" style="transform-origin:190px 50px"><path d="M190 50 V36"/><circle cx="190" cy="32" r="5"/></g>
+    ${startBtns()}</svg>`; }
+];
+
+const shelf = document.getElementById("shelf");
+const colors = deck(neons, apps.length);
+const kinds  = deck([0,1,2,3], apps.length);
+
+apps.forEach((app,i)=>{
+  const isSoon = (app.href === "#");
+  const href = app.href || (app.slug + "/");
+  const img  = app.img || ("images/appScreenShots/" + app.slug + ".jpg");
+  let path = "SOON";
+  if(!isSoon){ try{ path = new URL(href, location.href).pathname.replace(/\/$/,"") || "/"; }catch(e){ path = href; } }
+  const initial = (app.jp || app.title || "?").trim().charAt(0);
+
+  const cab = document.createElement("a");
+  cab.className = "cab" + (isSoon ? " soon" : "");
+  cab.href = href;
+  cab.style.setProperty("--neon",  colors[i][0]);
+  cab.style.setProperty("--neon2", colors[i][1]);
+  cab.setAttribute("aria-label", isSoon ? "準備中 Coming soon" : ("Play " + app.title));
+
+  cab.innerHTML = `
+    <div class="marquee"><span class="mq-title">${app.title}</span>${app.jp ? `<span class="mq-jp">${app.jp}</span>` : ``}</div>
+    <div class="bezel"><div class="screen">
+      <img src="${img}" alt="${app.title} screenshot" loading="lazy">
+      <div class="ph"><span class="big">${initial}</span><span class="sig">NO SIGNAL</span></div>
+    </div></div>
+    <div class="panel" aria-hidden="true">${panels[kinds[i]]()}</div>
+    <div class="info"><p class="desc">${app.desc}</p></div>
+    <div class="door">
+      <span class="slots"><span class="slot"></span><span class="slot dim"></span></span>
+      <span class="path">${path}</span>
+      <span class="play">${isSoon ? "準備中" : "あそぶ"} <span class="arw">&#8599;</span></span>
+    </div>`;
+
+  const screen = cab.querySelector(".screen");
+  const im = cab.querySelector(".screen img");
+  im.addEventListener("error", ()=> screen.classList.add("is-empty"));
+  if(isSoon) screen.classList.add("is-empty");
+  if(isSoon) cab.addEventListener("click", e=> e.preventDefault());
+  cab.addEventListener("mouseenter", ()=> blip(isSoon ? 220 : 660 + i*60));
+  shelf.appendChild(cab);
+});
+document.getElementById("year").textContent = new Date().getFullYear();
+
+/* ===================== background themes ===================== */
+const BGS = [ {id:"space", jp:"宇宙", en:"SPACE"}, {id:"carpet", jp:"じゅうたん", en:"CARPET"}, {id:"crt", jp:"緑", en:"CRT"} ];
+let bgIndex = 0;
+try{ const saved = localStorage.getItem("heinze-arcade-bg"); const k = BGS.findIndex(b=>b.id===saved); if(k>=0) bgIndex=k; }catch(e){}
+function applyBg(){
+  const b = BGS[bgIndex];
+  document.body.dataset.bg = b.id;
+  document.getElementById("bgname").textContent = b.jp;
+  document.getElementById("bgen").textContent = b.en;
+  try{ localStorage.setItem("heinze-arcade-bg", b.id); }catch(e){}
+}
+applyBg();
+document.getElementById("bg").addEventListener("click", ()=>{ bgIndex = (bgIndex+1) % BGS.length; applyBg(); blip(520); });
+
+/* ===================== background: stars + ship + て-form asteroids ===================== */
+(function(){
+  const cv = document.getElementById("space"); if(!cv) return;
+  const cx = cv.getContext("2d");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W=0,H=0,DPR=1;
+  function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=cv.clientWidth; H=cv.clientHeight; cv.width=W*DPR; cv.height=H*DPR; cx.setTransform(DPR,0,0,DPR,0,0); }
+  resize(); window.addEventListener("resize", resize);
+
+  const rnd = (a,b)=> a + Math.random()*(b-a);
+  const stars = Array.from({length:150}, ()=>({ x:Math.random(), y:Math.random()*0.7, r:rnd(.4,1.4), p:rnd(0,6.28), s:rnd(.01,.03) }));
+
+  const words = ["食べて","行って","見て","飲んで","して","来て","待って","読んで","書いて","話して"];
+  const palette = ["#00E5FF","#FF2D95","#FFD400","#37FF8B","#B14EFF"];
+  const ship = { x:W*0.5, y:H*0.5, vx:0, vy:0, a:0, tx:rnd(0,W), ty:rnd(0,H), color:"#00E5FF" };
+  function retarget(){ ship.tx=rnd(0,W); ship.ty=rnd(0,H); }
+
+  const roids = [];
+  for(let i=0;i<7;i++){
+    const r = rnd(34,60), n=9, pts=[];
+    for(let k=0;k<n;k++){ pts.push({ ang:(k/n)*Math.PI*2, rad: r*rnd(0.72,1.08) }); }
+    roids.push({ x:rnd(0,W), y:rnd(0,H), vx:rnd(-0.28,0.28), vy:rnd(-0.28,0.28),
+                 rot:rnd(0,6.28), vr:rnd(-0.004,0.004), r, pts,
+                 word: words[i % words.length], color: palette[i % palette.length] });
+  }
+  function wrap(o,m){ if(o.x<-m)o.x=W+m; if(o.x>W+m)o.x=-m; if(o.y<-m)o.y=H+m; if(o.y>H+m)o.y=-m; }
+  const starColor = ()=> document.body.dataset.bg==="crt" ? "180,255,210" : "220,230,255";
+
+  function drawStars(){
+    if(getComputedStyle(document.body).getPropertyValue("--star").trim()==="0") return;
+    const c = starColor();
+    stars.forEach(s=>{ s.p+=s.s; cx.fillStyle=`rgba(${c},${(0.35+0.45*Math.sin(s.p)).toFixed(2)})`; cx.fillRect(s.x*W, s.y*H, s.r, s.r); });
+  }
+  function drawShip(){
+    const dx=ship.tx-ship.x, dy=ship.ty-ship.y, dist=Math.hypot(dx,dy), heading=Math.atan2(dy,dx);
+    if(dist<40) retarget();
+    ship.vx += Math.cos(heading)*0.02; ship.vy += Math.sin(heading)*0.02;
+    ship.vx*=0.985; ship.vy*=0.985;
+    ship.x+=ship.vx; ship.y+=ship.vy; wrap(ship,30);
+    let da=heading-ship.a; while(da>Math.PI)da-=6.283; while(da<-Math.PI)da+=6.283; ship.a+=da*0.08;
+    cx.save(); cx.translate(ship.x,ship.y); cx.rotate(ship.a);
+    cx.strokeStyle=ship.color; cx.lineWidth=1.6; cx.shadowColor=ship.color; cx.shadowBlur=10;
+    cx.beginPath(); cx.moveTo(16,0); cx.lineTo(-12,-10); cx.lineTo(-6,0); cx.lineTo(-12,10); cx.closePath(); cx.stroke();
+    if(Math.random()<0.6){ cx.beginPath(); cx.moveTo(-6,0); cx.lineTo(-16,rnd(-4,4)); cx.strokeStyle="#FF7A00"; cx.stroke(); }
+    cx.restore();
+  }
+  function drawRoid(o){
+    o.x+=o.vx; o.y+=o.vy; o.rot+=o.vr; wrap(o,o.r+10);
+    cx.save(); cx.translate(o.x,o.y); cx.rotate(o.rot);
+    cx.strokeStyle=o.color; cx.lineWidth=1.4; cx.globalAlpha=0.7;
+    cx.beginPath(); o.pts.forEach((p,i)=>{ const px=Math.cos(p.ang)*p.rad, py=Math.sin(p.ang)*p.rad; i?cx.lineTo(px,py):cx.moveTo(px,py); }); cx.closePath(); cx.stroke();
+    cx.rotate(-o.rot); cx.globalAlpha=0.85; cx.fillStyle=o.color;
+    cx.font='16px "DotGothic16", monospace'; cx.textAlign="center"; cx.textBaseline="middle";
+    cx.fillText(o.word,0,0);
+    cx.restore();
+  }
+  function draw(){ cx.clearRect(0,0,W,H); drawStars(); roids.forEach(drawRoid); drawShip(); }
+  function frame(){ draw(); requestAnimationFrame(frame); }
+  if(reduce){ draw(); } else { frame(); }
+})();
+
+/* ===================== audio: chiptune intro + voice barker ===================== */
+const synth = window.speechSynthesis;
+let soundOn = true;
+const barkers = ["いらっしゃいませ！","ゲームをえらんでね！","コインを入れてね！","がんばってね！","楽しんでいってね！"];
+
+function jaVoice(){ const v = synth ? synth.getVoices() : []; return v.find(x=>/ja[-_]?jp/i.test(x.lang)) || v.find(x=>/^ja/i.test(x.lang)) || null; }
+function speak(text){
+  if(!synth || !soundOn) return;
+  try{ synth.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang="ja-JP"; u.rate=1; u.pitch=1.08; const v=jaVoice(); if(v)u.voice=v; synth.speak(u); }catch(e){}
+}
+if(synth && synth.onvoiceschanged !== undefined){ synth.onvoiceschanged=()=>{}; }
+
+/* Web Audio: original 8-bit jingle */
+let actx=null;
+function ctx(){ if(!actx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; actx=new AC(); } if(actx.state==="suspended") actx.resume(); return actx; }
+function midi(n){ return 440*Math.pow(2,(n-69)/12); }
+function beep(freq,t0,dur,type,vol){ const c=actx,o=c.createOscillator(),g=c.createGain(); o.type=type; o.frequency.setValueAtTime(freq,t0); g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+0.008); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); o.connect(g).connect(c.destination); o.start(t0); o.stop(t0+dur+0.03); }
+/* tiny hover blip — only once audio has been unlocked by START */
+function blip(f){ if(!actx || !soundOn || actx.state!=="running") return; const t=actx.currentTime; beep(f,t,0.05,"square",0.05); beep(f*1.5,t+0.05,0.06,"square",0.04); }
+function playIntro(){
+  const c=ctx(); if(!c || !soundOn) return 0;
+  const t=c.currentTime+0.06, e=0.135;
+  const lead=[[72,1],[76,1],[79,1],[84,1],[83,1],[79,1],[76,1],[79,1],[81,1],[84,1],[88,2],[84,1],[79,1],[76,2],[72,2]];
+  let lt=t; lead.forEach(([n,l])=>{ beep(midi(n),lt,e*l*0.92,"square",0.15); lt+=e*l; });
+  const bass=[36,36,43,43,45,45,43,43,41,41,43,43,36,36,43,43,48,48];
+  let bt=t; bass.forEach(n=>{ beep(midi(n),bt,e*0.9,"triangle",0.20); bt+=e; });
+  return Math.round((lt-t)*1000);
+}
+
+let started=false;
+function boot(){
+  const ms=playIntro();
+  const done=()=>{ speak("いらっしゃいませ！ハインゼのゲームセンターへようこそ！"); };
+  if(ms>0){ setTimeout(done, ms+120); } else { done(); }
+  if(!started){ started=true; document.querySelector("#start .en").textContent="RESTART"; }
+}
+document.getElementById("start").addEventListener("click", boot);
+document.getElementById("sign").addEventListener("click", ()=> started ? speak(barkers[Math.floor(Math.random()*barkers.length)]) : boot());
+
+const soundBtn=document.getElementById("sound"), soundState=document.getElementById("soundstate");
+if(!synth && !(window.AudioContext||window.webkitAudioContext)) soundBtn.style.display="none";
+soundBtn.addEventListener("click",()=>{
+  soundOn=!soundOn;
+  soundBtn.classList.toggle("off",!soundOn);
+  soundBtn.setAttribute("aria-pressed",String(soundOn));
+  soundState.textContent = soundOn ? "オン" : "オフ";
+  if(soundOn){ speak("いらっしゃいませ！"); } else { if(synth) synth.cancel(); }
+});
+</script>
+</body>
+</html>
