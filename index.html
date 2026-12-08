@@ -7,7 +7,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=Space+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=DotGothic16&family=Kaushan+Script&family=Monoton&family=Press+Start+2P&family=Space+Mono&family=Titan+One&display=swap" rel="stylesheet">
 
 <style>
   :root{
@@ -199,6 +199,13 @@
     display:block; font-family: var(--en); font-size: 13px; line-height: 1.5; letter-spacing:.04em;
     color:#120826; text-shadow: 0 2px 0 rgba(255,255,255,.5); text-transform: uppercase;
   }
+  /* marquee art: the SVG fills the lit box; a glass sheen sits on top */
+  .marquee.has-art{ padding: 0; overflow: hidden; line-height: 0; }
+  .marquee.has-art .mq-art{ display:block; width:100%; height:auto; aspect-ratio: 300 / 112; }
+  .marquee.has-art::after{ content:""; position:absolute; inset:0; pointer-events:none; border-radius: inherit;
+    background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 42%), repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 1px, transparent 1px 3px); }
+  .mq-flicker{ animation: mqflick 4s steps(1) infinite; }
+  @keyframes mqflick{ 0%,100%{opacity:1} 7%{opacity:.35} 8%{opacity:1} 52%{opacity:.6} 53%{opacity:1} }
   .mq-jp{ display:block; font-family: var(--jp); font-size: 17px; color: rgba(18,8,38,.78); margin-top: 4px; }
 
   /* screen */
@@ -331,32 +338,163 @@
 
 <script>
 /* =========================================================================
+   MARQUEE ART — one hand-made header per game, in the spirit of old arcade
+   marquees: chunky 3D lettering plus a little scene of what you do in it.
+   Each is an SVG (300 × 112). Add one for a new game in MARQUEES below;
+   a game without one gets the plain lit marquee.
+   ========================================================================= */
+const MQ_FONT = {
+  bungee: "'Bungee', 'Press Start 2P', sans-serif",
+  monoton: "'Monoton', 'Bungee', sans-serif",
+  titan: "'Titan One', 'Bungee', sans-serif",
+  brush: "'Kaushan Script', cursive",
+  jp: "'DotGothic16', sans-serif"
+};
+// Chunky logo text: a stack of offset copies makes the 3D extrusion, then the face on top.
+function mqLogo({id, text, x = 150, y = 62, size = 30, w = 250, font = MQ_FONT.bungee, g1, g2, ext, outline = "#120826", depth = 5, sw = 3, italic = 0}){
+  const common = `font-family="${font}" font-size="${size}" text-anchor="middle" textLength="${w}" lengthAdjust="spacingAndGlyphs"`;
+  let s = `<defs><linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g1}"/><stop offset="1" stop-color="${g2}"/></linearGradient></defs>`;
+  s += `<g ${italic ? `transform="skewX(${italic}) translate(${-Math.tan(italic * Math.PI / 180) * y} 0)"` : ""}>`;
+  for (let k = depth; k > 0; k--) s += `<text x="${x + k * .8}" y="${y + k}" ${common} fill="${ext}" stroke="${outline}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round">${text}</text>`;
+  s += `<text x="${x}" y="${y}" ${common} fill="url(#${id}f)" stroke="${outline}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round">${text}</text>`;
+  s += `<text x="${x}" y="${y}" ${common} fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1" transform="translate(-1 -1)">${text}</text></g>`;
+  return s;
+}
+function mqBadge(jp, {y = 84, fill = "#120826", color = "#FFE38A", w = 104, stroke = "none"} = {}){
+  return `<rect x="${150 - w / 2}" y="${y}" width="${w}" height="21" rx="10.5" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+    <text x="150" y="${y + 15.5}" font-family="${MQ_FONT.jp}" font-size="13.5" text-anchor="middle" fill="${color}">${jp}</text>`;
+}
+function mqRays(cx, cy, n, c1, c2, op = 1, r = 260){
+  let s = "";
+  for (let k = 0; k < n; k++) {
+    const a1 = k / n * Math.PI * 2, a2 = (k + .5) / n * Math.PI * 2;
+    s += `<path d="M${cx} ${cy} L${(cx + Math.cos(a1) * r).toFixed(1)} ${(cy + Math.sin(a1) * r).toFixed(1)} L${(cx + Math.cos(a2) * r).toFixed(1)} ${(cy + Math.sin(a2) * r).toFixed(1)}Z" fill="${k % 2 ? c2 : c1}" opacity="${op}"/>`;
+  }
+  return s;
+}
+function mqStars(n, seed, color = "#fff"){
+  let s = "", r = seed;
+  const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+  for (let k = 0; k < n; k++) s += `<rect x="${(rnd() * 300).toFixed(0)}" y="${(rnd() * 112).toFixed(0)}" width="${rnd() < .2 ? 2 : 1}" height="${rnd() < .2 ? 2 : 1}" fill="${color}" opacity="${(.4 + rnd() * .6).toFixed(2)}"/>`;
+  return s;
+}
+
+const MARQUEES = {
+  /* Vocab Flip — sunburst, word cards flipping over */
+  "vocab-flip": () => `
+    <rect width="300" height="112" fill="#3a0a4a"/>
+    ${mqRays(150, 130, 22, "#FF2D95", "#FF8A3D", .55)}
+    <g transform="rotate(-14 30 42)"><rect x="12" y="18" width="36" height="48" rx="5" fill="#fff" stroke="#120826" stroke-width="3"/>
+      <text x="30" y="51" font-family="${MQ_FONT.jp}" font-size="25" text-anchor="middle" fill="#FF2D95">単</text></g>
+    <g transform="translate(262 46) scale(.38 1) translate(-22 -29)"><rect width="44" height="58" rx="6" fill="#FFE38A" stroke="#120826" stroke-width="3"/></g>
+    <path d="M238 30 q-8 16 0 32 M232 36 q-5 10 0 20 M286 30 q8 16 0 32 M292 36 q5 10 0 20" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    ${mqLogo({id: "vf", text: "VOCAB FLIP", x: 150, y: 60, size: 29, w: 170, g1: "#FFF59A", g2: "#FFB800", ext: "#C2185B", depth: 6})}
+    ${mqBadge("単語めくり")}`,
+
+  /* Yomikata — neon grid horizon, 読 glowing and sending out sound waves */
+  "yomikata": () => `
+    <defs><filter id="ykglow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <linearGradient id="yksky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050b24"/><stop offset=".62" stop-color="#1b0f4a"/><stop offset="1" stop-color="#050b24"/></linearGradient></defs>
+    <rect width="300" height="112" fill="url(#yksky)"/>${mqStars(40, 7)}
+    <g stroke="#00E5FF" stroke-width="1" opacity=".55">${Array.from({length: 13}, (_, k) => `<line x1="${150 + (k - 6) * 9}" y1="74" x2="${150 + (k - 6) * 60}" y2="112"/>`).join("")}
+      ${[76, 80, 86, 94, 104].map(y => `<line x1="0" y1="${y}" x2="300" y2="${y}"/>`).join("")}</g>
+    <line x1="0" y1="74" x2="300" y2="74" stroke="#FF2D95" stroke-width="2" filter="url(#ykglow)"/>
+    <g filter="url(#ykglow)"><circle cx="36" cy="40" r="22" fill="#0b1640" stroke="#00E5FF" stroke-width="2.5"/>
+      <text x="36" y="50" font-family="${MQ_FONT.jp}" font-size="28" text-anchor="middle" fill="#fff">読</text>
+      <path d="M64 28 q8 12 0 24 M72 22 q12 18 0 36" stroke="#00E5FF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M274 28 q8 12 0 24 M282 22 q12 18 0 36" stroke="#00E5FF" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".6"/></g>
+    <g filter="url(#ykglow)"><text x="166" y="54" font-family="${MQ_FONT.monoton}" font-size="27" text-anchor="middle" textLength="150" lengthAdjust="spacingAndGlyphs" fill="#B9F6FF">YOMIKATA</text></g>
+    ${mqBadge("読み方", {y: 84, fill: "#0b1640", color: "#00E5FF", w: 82, stroke: "#00E5FF"})}`,
+
+  /* Bunpō Dōjō — a rising sun with rays (the app's think timer) and a dojo name board */
+  "bunpo-dojo": () => `
+    <defs><linearGradient id="bdsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB547"/><stop offset="1" stop-color="#E0533F"/></linearGradient></defs>
+    <rect width="300" height="112" fill="url(#bdsky)"/>
+    ${mqRays(150, 112, 18, "#FFE08A", "#FF8A3D", .45)}
+    <circle cx="150" cy="112" r="54" fill="#C0392B"/><circle cx="150" cy="112" r="54" fill="none" stroke="#FFF3D6" stroke-width="3" opacity=".7"/>
+    <path d="M0 98 L40 80 L70 92 L110 74 L150 96 L196 76 L232 92 L268 78 L300 90 V112 H0Z" fill="#5a1b14" opacity=".55"/>
+    ${mqLogo({id: "bd", text: "BUNPŌ DŌJŌ", y: 52, size: 30, w: 232, g1: "#FFFFFF", g2: "#FFD34D", ext: "#7A1F12", depth: 6})}
+    <rect x="96" y="72" width="108" height="27" rx="3" fill="#8B5A2B" stroke="#3A2416" stroke-width="2.5"/>
+    <rect x="100" y="76" width="100" height="19" rx="2" fill="none" stroke="#C99A5B" stroke-width="1"/>
+    <line x1="112" y1="72" x2="104" y2="62" stroke="#3A2416" stroke-width="2"/><line x1="188" y1="72" x2="196" y2="62" stroke="#3A2416" stroke-width="2"/>
+    <text x="150" y="91" font-family="${MQ_FONT.jp}" font-size="15" text-anchor="middle" fill="#FFE38A" letter-spacing="3">文法道場</text>`,
+
+  /* Doodle Tango — sky blue page full of white doodles, bubbly letters */
+  "doodle-tango": () => `
+    <rect width="300" height="112" fill="#2F8FE8"/>
+    <g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+      <path d="M26 18 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z"/>
+      <path d="M262 14 c10 0 14 8 8 14 c-6 6 -14 0 -10 -6 c3 -4 8 -2 7 2"/>
+      <path d="M20 78 c4 -8 14 -8 16 0 c2 -8 12 -8 16 0 c0 10 -16 18 -16 18 s-16 -8 -16 -18z"/>
+      <circle cx="276" cy="74" r="12"/><path d="M267 65 l-2 -8 7 4 M285 65 l2 -8 -7 4 M271 73 h.1 M281 73 h.1 M272 79 q4 3 8 0"/>
+      <path d="M216 104 l24 -24 6 6 -24 24 -8 2z M236 84 l6 6"/>
+      <path d="M58 100 q6 -6 12 0 t12 0 t12 0"/></g>
+    ${mqLogo({id: "dt", text: "DOODLE TANGO", y: 58, size: 31, w: 236, font: MQ_FONT.titan, g1: "#E9FF7A", g2: "#37D84A", ext: "#0C5A2E", outline: "#ffffff", sw: 4, depth: 5})}
+    ${mqBadge("らくがき単語", {fill: "#fff", color: "#2F8FE8", w: 112})}`,
+
+  /* Kaku — black with gold flecks, a vermilion brush stroke, a hanko seal */
+  "kaku": () => `
+    <rect width="300" height="112" fill="#111014"/>${mqStars(60, 3, "#E8C66A")}
+    <path d="M28 70 C70 40 120 88 170 58 S256 40 284 62 C250 58 214 78 170 76 S70 92 28 70Z" fill="#E0533F" opacity=".9"/>
+    <path d="M34 72 C80 52 118 90 168 66" stroke="#FF9A7A" stroke-width="2" fill="none" opacity=".6"/>
+    <g transform="rotate(32 258 36)"><rect x="252" y="-4" width="10" height="48" rx="3" fill="#C99A5B" stroke="#3A2416" stroke-width="1.5"/>
+      <path d="M252 44 h10 l-2 14 q-3 8 -6 0z" fill="#111" stroke="#E8C66A" stroke-width="1"/></g>
+    <rect x="20" y="16" width="34" height="34" rx="4" fill="#C0392B" stroke="#7a1f12" stroke-width="2"/>
+    <rect x="23" y="19" width="28" height="28" rx="2" fill="none" stroke="#FFE7D6" stroke-width="1.5"/>
+    <text x="37" y="42" font-family="${MQ_FONT.jp}" font-size="22" text-anchor="middle" fill="#FFE7D6">書</text>
+    ${mqLogo({id: "kk", text: "Kaku", x: 150, y: 66, size: 50, w: 120, font: MQ_FONT.brush, g1: "#FFFFFF", g2: "#F3E3C0", ext: "#7A1F12", outline: "#111014", depth: 4, sw: 4})}
+    ${mqBadge("書く", {y: 86, fill: "#E8C66A", color: "#111014", w: 56})}`,
+
+  /* Te-Form Blaster — a ship lasering a て asteroid to pieces, Defender-style letters */
+  "te-form-blaster": () => `
+    <rect width="300" height="112" fill="#07051a"/>${mqStars(55, 11)}
+    <circle cx="272" cy="96" r="28" fill="#5B2A86"/><ellipse cx="272" cy="96" rx="44" ry="8" fill="none" stroke="#FF8A3D" stroke-width="2.5" transform="rotate(-14 272 96)"/>
+    <path d="M18 92 l16 -6 l6 6 l-6 6z M30 86 l-6 -8 h6z M30 98 l-6 8 h6z" fill="#00E5FF" stroke="#fff" stroke-width="1"/>
+    <path d="M42 92 L256 26" stroke="#FF2D95" stroke-width="3" stroke-linecap="round"/><path d="M42 92 L256 26" stroke="#fff" stroke-width="1"/>
+    <g transform="translate(268 22)"><path d="M-16 -4 l8 -10 12 -2 10 8 2 12 -8 10 -14 2 -10 -8z" fill="#8a7a6a" stroke="#fff" stroke-width="1.5"/>
+      <text x="0" y="7" font-family="${MQ_FONT.jp}" font-size="17" text-anchor="middle" fill="#FFE38A">て</text></g>
+    <g fill="#FFE38A"><rect x="248" y="8" width="4" height="4"/><rect x="290" y="6" width="3" height="3"/><rect x="292" y="34" width="4" height="4"/><rect x="250" y="38" width="3" height="3"/></g>
+    ${mqLogo({id: "tf", text: "TE-FORM", y: 50, size: 28, w: 150, g1: "#FFF59A", g2: "#FF7A00", ext: "#B3001B", depth: 5, italic: -12})}
+    ${mqLogo({id: "tf2", text: "BLASTER", y: 80, size: 28, w: 158, g1: "#FFF59A", g2: "#FF7A00", ext: "#B3001B", depth: 5, italic: -12})}
+    <text x="150" y="104" font-family="${MQ_FONT.jp}" font-size="12" text-anchor="middle" fill="#00E5FF">て形ブラスター</text>`,
+
+  /* Coming soon — a dark sign with a flickering neon tube */
+  "coming-soon": () => `
+    <rect width="300" height="112" fill="#141020"/>
+    <defs><filter id="csglow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g class="mq-flicker" filter="url(#csglow)"><text x="150" y="56" font-family="${MQ_FONT.monoton}" font-size="26" text-anchor="middle" textLength="236" lengthAdjust="spacingAndGlyphs" fill="#FFB3D9">COMING SOON</text></g>
+    ${mqBadge("準備中", {y: 76, fill: "#141020", color: "#a9a3c9", w: 70, stroke: "#3b3456"})}`
+};
+function marqueeSVG(app){
+  const f = MARQUEES[app.slug]; if (!f) return "";
+  return `<svg class="mq-art" viewBox="0 0 300 112" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${app.title}${app.jp ? " · " + app.jp : ""}">${f()}</svg>`;
+}
+
+/* =========================================================================
    ADD A GAME: copy a block. Required: slug / title / desc / href.
    Optional: jp (Japanese name, shown on the marquee) · img
    Screen image defaults to images/appScreenShots/<slug>.jpg (4:3 looks best).
    No image? The screen shows "NO SIGNAL" with the first character of jp.
    ========================================================================= */
 const apps = [
-  { slug:"vocab-flip",      title:"Vocab Flip",      jp:"単語めくり",
+  { slug:"vocab-flip", neon:["#FF2D95","#FF8A3D"],      title:"Vocab Flip",      jp:"単語めくり",
     href:"https://berlintintin.github.io/genki-tango/vocab-flip",
     desc:"All the Genki L1–19 vocab, four ways: a read-aloud slideshow, hands-free listen & answer, silly story time, and a typed quiz." },
-  { slug:"doodle-tango",    title:"Doodle Tango",    jp:"らくがき単語",
-    href:"https://berlintintin.github.io/genki-tango/",
-    desc:"Drag hand-drawn doodles up to their Japanese words, lesson by lesson through Genki." },
-  { slug:"kaku",            title:"Kaku",            jp:"書く",
-    href:"https://berlintintin.github.io/kaku/",
-    desc:"Type any Japanese sentence and watch it write itself stroke by stroke, then read itself aloud." },
-  { slug:"yomikata",        title:"Yomikata",        jp:"読み方",
+  { slug:"yomikata", neon:["#00E5FF","#3D6BFF"],        title:"Yomikata",        jp:"読み方",
     href:"https://berlintintin.github.io/yomikata/",
     desc:"Learn kanji readings by ear: each Genki word is read aloud, with an example and a short or long “why”." },
-  { slug:"te-form-blaster", title:"Te-Form Blaster", jp:"て形ブラスター",
-    href:"https://berlintintin.github.io/te-form-blaster/",
-    desc:"Blast each incoming verb into its correct て-form before it reaches the bottom — rapid-fire conjugation drills." },
-  { slug:"bunpo-dojo",      title:"Bunpō Dōjō",      jp:"文法道場",
+  { slug:"bunpo-dojo", neon:["#FF7A00","#FFD400"],      title:"Bunpō Dōjō",      jp:"文法道場",
     href:"https://berlintintin.github.io/bunpo-dojo/",
     desc:"Every Genki grammar point, L1–23: lesson cards and quizzes, a hands-free voice drill, a bare-bones slideshow, Bunpō Invaders, and Ramen Rush." },
-  { slug:"coming-soon",     title:"Coming Soon",     jp:"準備中", href:"#",
-    desc:"An empty cabinet, humming. Copy an app block above, drop in a screenshot, and it powers on." }
+  { slug:"doodle-tango", neon:["#37FF8B","#00B3FF"],    title:"Doodle Tango",    jp:"らくがき単語",
+    href:"https://berlintintin.github.io/genki-tango/",
+    desc:"Drag hand-drawn doodles up to their Japanese words, lesson by lesson through Genki." },
+  { slug:"kaku", neon:["#E8C66A","#E0533F"],            title:"Kaku",            jp:"書く",
+    href:"https://berlintintin.github.io/kaku/",
+    desc:"Type any Japanese sentence and watch it write itself stroke by stroke, then read itself aloud." },
+  { slug:"te-form-blaster", neon:["#FFD400","#FF2D95"], title:"Te-Form Blaster", jp:"て形ブラスター",
+    href:"https://berlintintin.github.io/te-form-blaster/",
+    desc:"Blast each incoming verb into its correct て-form before it reaches the bottom — rapid-fire conjugation drills." }
 ];
 
 /* marquee colour pairs: [main, gradient partner] */
@@ -426,12 +564,12 @@ apps.forEach((app,i)=>{
   const cab = document.createElement("a");
   cab.className = "cab" + (isSoon ? " soon" : "");
   cab.href = href;
-  cab.style.setProperty("--neon",  colors[i][0]);
-  cab.style.setProperty("--neon2", colors[i][1]);
+  cab.style.setProperty("--neon",  (app.neon || colors[i])[0]);
+  cab.style.setProperty("--neon2", (app.neon || colors[i])[1]);
   cab.setAttribute("aria-label", isSoon ? "準備中 Coming soon" : ("Play " + app.title));
 
   cab.innerHTML = `
-    <div class="marquee"><span class="mq-title">${app.title}</span>${app.jp ? `<span class="mq-jp">${app.jp}</span>` : ``}</div>
+    ${MARQUEES[app.slug] ? `<div class="marquee has-art">${marqueeSVG(app)}</div>` : `<div class="marquee"><span class="mq-title">${app.title}</span>${app.jp ? `<span class="mq-jp">${app.jp}</span>` : ``}</div>`}
     <div class="bezel"><div class="screen">
       <img src="${img}" alt="${app.title} screenshot" loading="lazy">
       <div class="ph"><span class="big">${initial}</span><span class="sig">NO SIGNAL</span></div>
